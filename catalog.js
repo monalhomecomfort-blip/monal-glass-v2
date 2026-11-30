@@ -3279,7 +3279,21 @@ function createSiteCatalogModalProduct(product) {
         product.product_group_key || product.product_key || ""
     ).trim();
 
-    const notes = Array.isArray(product.notes) ? product.notes : [];
+    const notes =
+        Array.isArray(product.notes) &&
+        product.notes.length
+            ? product.notes
+            : String(
+                product.short_description ||
+                ""
+            )
+                .split(
+                    /\s*[|,;•·∙\/\n\r–—]+\s*/u
+                )
+                .map(note =>
+                    note.trim()
+                )
+                .filter(Boolean);
 
     let group = SITE_CATALOG_MODAL_GROUPS[groupKey];
 
@@ -3420,19 +3434,6 @@ function createSiteCatalogCard(
                 .filter(Boolean)
                 .join(" ");
 
-    const notesLine =
-        Array.isArray(
-            product.notes
-        )
-            ? product.notes.join(" | ")
-            : "";
-
-    const descriptionLine =
-        product.short_description ||
-        notesLine ||
-        product.product_description ||
-        "";
-
     const isInStock =
         product.is_in_stock !== false;
 
@@ -3567,11 +3568,14 @@ function createSiteCatalogCard(
                 </span>
             </div>
 
-            <p itemprop="description">
-                ${escapeCatalogHtml(
-                    descriptionLine
-                )}
-            </p>
+            <meta
+                itemprop="description"
+                content="${escapeCatalogHtml(
+                    product.product_description ||
+                    product.aroma_description ||
+                    ""
+                )}"
+            >
 
             ${
                 isInStock

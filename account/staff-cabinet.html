@@ -16771,15 +16771,6 @@ async function renderSiteCatalogProductForm(
                     }
 
                     <label class="site-catalog-field">
-                        <span>Короткий опис для картки каталогу</span>                        
-                        <textarea
-                            id="site-catalog-short-description"
-                            rows="3"
-                            placeholder="Короткий опис під назвою та ціною"
-                        ></textarea>
-                    </label>
-
-                    <label class="site-catalog-field">
                         <span>Повний опис для модального вікна</span>
                         <textarea
                             id="site-catalog-description"
@@ -17032,8 +17023,19 @@ async function renderSiteCatalogProductForm(
                         : [];
 
                 if (displayNameInput) {
+                    const cleanAromaName =
+                        String(
+                            selectedAroma.display_name ||
+                            ""
+                        )
+                            .replace(
+                                /\s+\d+(?:[.,]\d+)?\s*(?:ml|мл)\s*$/iu,
+                                ""
+                            )
+                            .trim();
+
                     displayNameInput.value =
-                        selectedAroma.display_name || "";
+                        cleanAromaName;
                 }
 
                 if (aromaNotesInput) {
@@ -17332,9 +17334,7 @@ async function saveSiteCatalogEditProduct(
             displayName,
 
             shortDescription:
-                document.getElementById(
-                    "site-catalog-short-description"
-                )?.value.trim() || "",
+                product.short_description || "",
             
             productDescription:
                 document.getElementById(
@@ -18362,18 +18362,6 @@ async function renderSiteCatalogEditForm(
                                 : ""
                         }
                     </div>
-
-                    <label class="site-catalog-field">
-                        <span>Короткий опис для картки каталогу</span>
-                        <textarea
-                            id="site-catalog-short-description"
-                            rows="3"
-                            placeholder="Короткий опис під назвою та ціною"
-                        >${escapeSiteCatalogHtml(
-                            product.short_description ||
-                            ""
-                        )}</textarea>
-                    </label>
 
                     <label class="site-catalog-field">
                         <span>Повний опис для модального вікна</span>

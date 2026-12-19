@@ -3364,6 +3364,17 @@ function createSiteCatalogModalProduct(product) {
 function createSiteCatalogCard(
     product
 ) {
+    const categoryScope = document.body.dataset.catalogCategory;
+
+    if (
+        categoryScope &&
+        product.category_slug !== categoryScope &&
+        !(categoryScope === "parfums" &&
+            product.category_slug === "parfum-testers")
+    ) {
+        return;
+    }
+
     const section =
         ensureSiteCatalogSection(
             product
@@ -3457,10 +3468,16 @@ function createSiteCatalogCard(
             product.id
         )}`;
 
+    const catalogId = Number(product.products_catalog_id || 0);
     card.href =
-        `catalog.html#site-product-${Number(
-            product.id
-        )}`;
+        categoryScope &&
+        Number.isInteger(catalogId) &&
+        catalogId > 0 &&
+        !["discovery", "certificates", "gift_packaging"].includes(
+            product.category_slug
+        )
+            ? `products/monal-${catalogId}.html`
+            : `catalog.html#site-product-${Number(product.id)}`;
 
     card.dataset.siteCatalogProduct =
         "1";
@@ -3995,6 +4012,12 @@ window.SITE_CATALOG_READY =
                 )
                     ? data.products
                     : [];
+
+            if (document.body.dataset.catalogCategory) {
+                document.querySelectorAll(
+                    "[data-category-staff-fallback]"
+                ).forEach(card => card.remove());
+            }
 
             products.forEach(
                 createSiteCatalogCard

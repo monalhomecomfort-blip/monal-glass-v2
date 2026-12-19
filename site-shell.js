@@ -342,6 +342,57 @@
         }
     }
 
+    (async function syncShellAromaMenus() {
+        const menus = Array.from(header.querySelectorAll(
+            ".home-catalog-dropdown, .home-mobile-nav-dropdown"
+        )).filter(menu => menu.querySelector('a[href*="?aroma="]'));
+
+        if (!menus.length) return;
+
+        try {
+            const response = await fetch(
+                "https://monal-mono-pay-production.up.railway.app/api/site-catalog/published",
+                { cache: "no-store" }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.ok || !Array.isArray(data.products)) {
+                throw new Error("Не вдалося завантажити аромати");
+            }
+
+            menus.forEach(function (menu) {
+                const existingSlugs = new Set(
+                    Array.from(menu.querySelectorAll("a[href]")).map(link =>
+                        String(new URL(link.href).searchParams.get("aroma") || "")
+                            .trim().toLowerCase()
+                    )
+                );
+
+                data.products.forEach(function (product) {
+                    const slug = String(product.aroma_slug || "").trim().toLowerCase();
+                    const name = String(product.aroma_display_name || "").trim();
+
+                    if (!slug || !name || existingSlugs.has(slug)) return;
+
+                    const link = document.createElement("a");
+                    link.href = root + "catalog.html?aroma=" +
+                        encodeURIComponent(slug) + "#catalog";
+                    link.textContent = name.toLocaleUpperCase("uk-UA");
+
+                    if (mobileMenu.contains(menu)) {
+                        link.addEventListener("click", () => setMobileMenu(false));
+                    }
+
+                    menu.appendChild(link);
+                    existingSlugs.add(slug);
+                });
+            });
+        } catch (error) {
+            console.error("SHELL AROMA MENU ERROR:", error);
+        }
+    })();
+
     const searchScript = document.createElement("script");
     searchScript.src = `${root}search.js`;
     searchScript.dataset.monalSearch = "";

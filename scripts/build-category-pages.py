@@ -1,0 +1,371 @@
+import json
+import re
+from html import escape
+from pathlib import Path
+
+SITE = "https://monal.com.ua"
+OUT = Path("_site")
+template = (OUT / "catalog.html").read_text(encoding="utf-8")
+products = json.loads(
+    Path("product-preview/products.json").read_text(encoding="utf-8")
+)
+
+CATEGORIES = {
+    "aromadiffusers": "Аромадифузори для дому",
+    "parfums": "Парфуми для інтер’єру",
+    "refills": "Рефіли для аромадифузорів",
+    "discovery": "Discovery Set ароматів",
+    "gift-sets": "Подарункові набори",
+    "certificates": "Подарункові сертифікати",
+    "candles": "Аромасвічки для дому",
+    "car-sachets": "Аромасаше для авто",
+    "wardrobe-sachets": "Аромасаше для гардеробу",
+    "hand-soap": "Мило для рук",
+    "hand-cream": "Крем для рук",
+    "shower-gel": "Гель для душу"
+}
+
+SPECIAL = {
+    "discovery": "discovery-set-card",
+    "gift-sets": "ten-mini-card",
+    "certificates": "certificate-card"
+}
+
+
+def replace_one(value, old, new):
+    if value.count(old) != 1:
+        raise ValueError(
+            "Не знайдено унікальний блок: " + old[:80]
+        )
+    return value.replace(old, new, 1)
+
+
+def replace_pattern(value, pattern, new):
+    result, count = re.subn(
+        pattern, lambda _: new, value, flags=re.S
+    )
+    if count != 1:
+        raise ValueError(
+            "Не знайдено унікальний шаблон: " + pattern
+        )
+    return result
+
+
+def original_card(card_id):
+    return re.search(
+        r'<a\b[^>]*\bid="' + re.escape(card_id) +
+        r'"[^>]*>.*?</a>',
+        template, re.S
+    ).group(0)
+
+
+def card(p):
+    card_id = p["catalog_card_id"]
+    price = f'{float(p["price"]):.2f}'.rstrip("0").rstrip(".")
+    available = p["is_in_stock"]
+
+    stock_class = "" if available else " is-out-of-stock"
+
+    stock_label = "" if available else (
+        '<div class="catalog-card-stock-status">'
+        'НЕМА В НАЯВНОСТІ</div>'
+    )
+
+    fallback = (
+        ' data-category-staff-fallback="1"'
+        if p["source"] == "staff" else ""
+    )
+
+    availability = "InStock" if available else "OutOfStock"
+
+    type_label = " ".join([
+        p["cart_label"], p["catalog_volume_label"]
+    ]).strip().upper()
+
+    notes = " | ".join(
+        note[1] for note in p["notes"] if note[1]
+    )
+
+    return f'''<a class="catalog-card{stock_class}"
+                 id="{escape(card_id)}"
+                 href="{escape(p["url"])}"{fallback}
+                 itemprop="url" itemscope
+                 itemtype="https://schema.org/Product">
+        <div class="catalog-card-image">
+            <img src="{escape(p["images"][0])}"
+                 alt="{escape(p["title"])}"
+                 loading="lazy" decoding="async"
+                 itemprop="image">
+        </div>
+        <div class="catalog-card-copy">
+            <p class="catalog-card-type">
+                {escape(type_label)}
+            </p>
+            <h3 itemprop="name">
+                {escape(p["cart_name"] or p["title"])}
+            </h3>
+            <div class="catalog-card-offer"
+                 itemprop="offers" itemscope
+                 itemtype="https://schema.org/Offer">
+                <meta itemprop="priceCurrency" content="UAH">
+                <meta itemprop="price" content="{price}">
+                <link itemprop="availability"
+                      href="https://schema.org/{availability}">
+                <span>{price} ₴</span>
+            </div>
+            {f'<p>{escape(notes)}</p>' if notes else ""}
+            <meta itemprop="description"
+                  content="{escape(p["description"])}">
+            <meta itemprop="brand" content="Monal">
+            <meta itemprop="sku"
+                  content="{escape(p["item_id"])}">
+            {stock_label}
+        </div>
+    </a>'''
+
+
+def section(section_id, heading, cards, soon=False):
+    extra = " catalog-section--soon" if soon else ""
+
+    return f'''<section class="catalog-section{extra}"
+            id="{escape(section_id)}"
+            aria-labelledby="{escape(section_id)}-title">
+        <h2 id="{escape(section_id)}-title">
+            {escape(heading.upper())}
+        </h2>
+        <div class="catalog-grid">
+            {"".join(cards)}
+        </div>
+    </section>'''
+
+
+def section_heading(section_id, name):
+    if section_id == "parfum-testers":
+        return "Тестери парфумів для інтер’єру"
+
+    if re.fullmatch(r"parfums-[1-9][0-9]*", section_id):
+        return name + " " + section_id.split("-")[-1] + " ML"
+
+    return name
+
+
+for slug, name in CATEGORIES.items():
+    url = SITE + "/" + slug + ".html"
+    title = name + " | Monal"
+
+    description = (
+        name + " Monal. Перегляньте асортимент, "
+        "актуальні ціни та наявність."
+    )
+
+    groups = {}
+    aliases = {}
+
+    if slug in SPECIAL:
+        special_id = SPECIAL[slug]
+        special = original_card(special_id)
+
+        special = re.sub(
+            r'href="[^"]+"',
+            f'href="catalog.html?open={special_id}"',
+            special, count=1
+        )
+
+        groups[slug] = [special]
+
+    for p in products:
+        category = p["category_slug"]
+
+        if category != slug and not (
+            slug == "parfums" and category == "parfum-testers"
+        ):
+            continue
+
+        section_id = p["catalog_section_id"]
+        groups.setdefault(section_id, []).append(card(p))
+
+        if p["source"] == "static":
+            card_id = p["catalog_card_id"]
+
+            if category in ("aromadiffusers", "refills"):
+                aliases[p["aroma_slug"]] = card_id
+
+            elif category == "parfums":
+                if card_id.endswith("-100"):
+                    aliases[p["aroma_slug"]] = card_id
+
+                elif card_id.endswith("-15"):
+                    aliases[p["aroma_slug"] + "-15"] = card_id
+
+    if groups:
+        order = [
+            "parfums-100",
+            "parfums-15",
+            "parfum-testers"
+        ]
+
+        keys = sorted(
+            groups,
+            key=lambda k: (
+                order.index(k) if k in order else len(order)
+            )
+        )
+
+        sections = "\n".join(
+            section(k, section_heading(k, name), groups[k])
+            for k in keys
+        )
+
+    elif f'id="{slug}" href="{slug}.html"' in template:
+        sections = section(
+            "soon-" + slug,
+            "Незабаром",
+            [original_card(slug)],
+            soon=True
+        )
+
+        description = name + " Monal — незабаром у каталозі."
+
+    else:
+        sections = section(slug, name, [])
+
+        description = (
+            name + " Monal. "
+            "Наразі каталог цієї категорії оновлюється."
+        )
+
+    main = f'''<main id="catalog" class="catalog-main">
+        <header class="catalog-intro">
+            <h1>{escape(name.upper())}</h1>
+            <p>{escape(description)}</p>
+        </header>
+        {sections}
+    </main>'''
+
+    page = replace_pattern(
+        template,
+        r'<main id="catalog" class="catalog-main">.*?</main>',
+        main
+    )
+
+    page = replace_one(
+        page,
+        '<body class="catalog-page">',
+        f'<body class="catalog-page" data-catalog-category="{slug}">'
+    )
+
+    page = replace_pattern(
+        page,
+        r'<title>.*?</title>',
+        f'<title>{escape(title)}</title>'
+    )
+
+    for attr, field, content in [
+        ("name", "description", description),
+        ("property", "og:title", title),
+        ("property", "og:description", description),
+        ("property", "og:url", url),
+        ("name", "twitter:title", title),
+        ("name", "twitter:description", description)
+    ]:
+        page = replace_pattern(
+            page,
+            rf'<meta {attr}="{field}" content="[^"]*">',
+            f'<meta {attr}="{field}" content="{escape(content)}">'
+        )
+
+    for rel in [
+        'rel="canonical"',
+        'rel="alternate" hreflang="uk"',
+        'rel="alternate" hreflang="x-default"'
+    ]:
+        page = replace_one(
+            page,
+            f'<link {rel} href="{SITE}/catalog.html">',
+            f'<link {rel} href="{url}">'
+        )
+
+    page = page.replace(
+        'href="?aroma=',
+        'href="catalog.html?aroma='
+    )
+
+    page = replace_one(
+        page,
+        "'?aroma=' +",
+        "'catalog.html?aroma=' +"
+    )
+
+    page = replace_one(
+        page,
+        '<a href="#catalog">Магазин</a>',
+        '<a href="catalog.html#catalog">Магазин</a>'
+    )
+
+    graph_match = re.search(
+        r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
+        page, re.S
+    )
+
+    schema = json.loads(graph_match.group(1))
+
+    for obj in schema["@graph"]:
+        if obj["@type"] == "CollectionPage":
+            obj.update({
+                "@id": url + "#page",
+                "url": url,
+                "name": name + " Monal",
+                "description": description
+            })
+
+        elif obj["@type"] == "BreadcrumbList":
+            obj["itemListElement"].append({
+                "@type": "ListItem",
+                "position": 3,
+                "name": name,
+                "item": url
+            })
+
+    schema_text = json.dumps(
+        schema, ensure_ascii=False
+    ).replace("<", "\\u003c")
+
+    page = replace_pattern(
+        page,
+        r'<script type="application/ld\+json">.*?</script>',
+        '<script type="application/ld+json">\n'
+        + schema_text + '\n</script>'
+    )
+
+    alias_json = json.dumps(
+        aliases, ensure_ascii=False
+    ).replace("<", "\\u003c")
+
+    page = replace_one(
+        page,
+        '<script src="catalog.js"></script>',
+        f'''<script>
+    (function () {{
+        const aliases = {alias_json};
+        const oldId = location.hash.slice(1);
+
+        if (Object.hasOwn(aliases, oldId)) {{
+            history.replaceState(
+                null,
+                "",
+                location.pathname +
+                location.search +
+                "#" + aliases[oldId]
+            );
+        }}
+    }})();
+</script>
+<script src="catalog.js"></script>'''
+    )
+
+    (OUT / (slug + ".html")).write_text(
+        page,
+        encoding="utf-8"
+    )
+
+    print("Category:", slug, "OK")

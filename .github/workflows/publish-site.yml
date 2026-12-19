@@ -1,6 +1,10 @@
 name: Monal site publication
 
 on:
+  push:
+    branches:
+      - main
+
   workflow_dispatch:
     inputs:
       publish:
@@ -30,6 +34,8 @@ jobs:
           node-version: '22'
 
       - name: Generate product pages
+        env:
+          MONAL_INDEX_PRODUCTS: '1'
         run: node scripts/build-product-pages.mjs
 
       - name: Prepare full website
@@ -124,13 +130,16 @@ jobs:
           )
           PY
 
+      - name: Generate Google files
+        run: python3 scripts/build-google-files.py
+
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
-    if: ${{ inputs.publish == true }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.publish == true }}
     needs: build
     runs-on: ubuntu-latest
 

@@ -479,7 +479,7 @@ function page(p) {
     <title>${escape(p.title)} | Monal</title>
 
     <meta name="description" content="${escape(p.description)}">
-    <meta name="robots" content="noindex, nofollow">
+    <meta name="robots" content="${process.env.MONAL_INDEX_PRODUCTS === "1" ? "index, follow, max-image-preview:large" : "noindex, nofollow"}">
 
     <link rel="canonical" href="${escape(p.url)}">
     <link rel="icon" type="image/png" href="${SITE}/favicon32_only_o.png">

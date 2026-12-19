@@ -133,6 +133,9 @@ jobs:
       - name: Generate Google files
         run: python3 scripts/build-google-files.py
 
+      - name: Generate category pages
+        run: python3 scripts/build-category-pages.py
+
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
         with:

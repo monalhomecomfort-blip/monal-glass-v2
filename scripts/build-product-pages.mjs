@@ -446,6 +446,24 @@ function page(p) {
         ]
     };
 
+    const headingType = labels[p.category_slug] ||
+        (
+            p.category_slug === "gift-sets"
+                ? "Подарункові набори"
+                : p.cart_label
+        );
+
+    const hasHeadingType = Boolean(
+        headingType &&
+        p.title.toLocaleLowerCase("uk-UA").startsWith(
+            headingType.toLocaleLowerCase("uk-UA") + " "
+        )
+    );
+
+    const headingName = hasHeadingType
+        ? p.title.slice(headingType.length).trim()
+        : p.title;
+    
     const related = products.filter(q =>
         p.aroma_slug &&
         q.aroma_slug === p.aroma_slug &&
@@ -496,7 +514,8 @@ function page(p) {
         }
 
         .monal-product-breadcrumb a,
-        .monal-product-related a {
+        .monal-product-related a,
+        .monal-product-main > p:last-child a {
             color: inherit;
         }
 
@@ -510,9 +529,21 @@ function page(p) {
 
         .monal-product-info h1 {
             margin: 0;
-            font-size: clamp(24px, 3vw, 40px);
-            line-height: 1.2;
-            font-weight: 600;
+            line-height: 1.15;
+        }
+
+        .monal-product-info h1 span {
+            display: block;
+            margin-bottom: 8px;
+            font-size: clamp(11px, 1.1vw, 14px);
+            font-weight: 500;
+            letter-spacing: 0.08em;
+        }
+
+        .monal-product-info h1 strong {
+            display: block;
+            font-size: clamp(28px, 3vw, 43px);
+            font-weight: 700;
         }
 
         .monal-product-thumbs {
@@ -634,7 +665,12 @@ function page(p) {
 
             <div class="product-modal-info monal-product-info">
 
-                <h1>${escape(p.title)}</h1>
+                <h1>
+                    ${hasHeadingType ? `
+                        <span>${escape(headingType)}</span>
+                    ` : ""}
+                    <strong>${escape(headingName)}</strong>
+                </h1>
 
                 ${p.notes.length ? `
                     <div class="product-modal-pyramid">

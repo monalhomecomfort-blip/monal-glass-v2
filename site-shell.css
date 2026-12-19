@@ -371,3 +371,10 @@ body.site-page select {
         line-height: 1.35;
     }    
 }
+
+/* ===================== CONTACTS AND NEWS — SHELL ===================== */
+
+body.site-page.page-contacts,
+body.site-page.page-news {
+    padding-top: 0;
+}

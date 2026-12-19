@@ -195,6 +195,8 @@ function add(row, data) {
         aroma_slug: data.aroma_slug || "",
         source: data.source,
         title: data.title,
+        cart_name: data.cart_name || data.title,
+        cart_label: data.cart_label || "",
         description: data.description,
         images: data.images,
         notes: data.notes,
@@ -284,6 +286,27 @@ for (const row of staticRows) {
         source: "static",
         aroma_slug: aromaSlug,
 
+        cart_name: text(override.display_name)
+            ? text(override.display_name) + (
+                volume !== 100 &&
+                ["parfums", "parfum-testers"].includes(category) &&
+                !text(override.display_name).toLowerCase().endsWith(volume + " ml")
+                    ? " " + volume + " ml"
+                    : ""
+            )
+            : (
+                category === "parfums" || tester
+                    ? variant.cartName
+                    : aroma.name
+            ),
+
+        cart_label: ({
+            parfums: "Парфуми для інтер’єру",
+            aromadiffusers: "Аромадифузор",
+            refills: "Рефіл",
+            "parfum-testers": "Тестери"
+        })[category],
+
         title: titleWithVolume(
             labels[category],
             text(override.display_name) || aroma.name,
@@ -329,6 +352,23 @@ for (const row of published) {
         source: "staff",
         aroma_slug: row.aroma_slug,
 
+        cart_name: [
+            text(row.display_name),
+            volume &&
+            row.volume_value != null &&
+            !text(row.display_name).toLowerCase().endsWith(volume.toLowerCase())
+                ? volume
+                : ""
+        ].filter(Boolean).join(" "),
+
+        cart_label: ({
+            parfums: "Парфуми для інтер’єру",
+            aromadiffusers: "Аромадифузор",
+            refills: "Рефіл",
+            "parfum-testers": "Тестери",
+            "gift-sets": "Подарунковий набір"
+        })[row.category_slug] || label,
+
         title: titleWithVolume(
             label,
             text(row.display_name),
@@ -354,10 +394,6 @@ products.sort((a, b) => a.id - b.id);
 /* ===================== PRODUCT PAGE TEMPLATE ===================== */
 
 function page(p) {
-    const availability = p.is_in_stock
-        ? "InStock"
-        : "OutOfStock";
-
     const schema = {
         "@context": "https://schema.org",
         "@type": "Product",
@@ -378,8 +414,36 @@ function page(p) {
             url: p.url,
             priceCurrency: "UAH",
             price: p.price.toFixed(2),
-            availability: "https://schema.org/" + availability
+
+            availability: "https://schema.org/" +
+                (p.is_in_stock ? "InStock" : "OutOfStock")
         }
+    };
+
+    const breadcrumbs = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+
+        itemListElement: [
+            {
+                "@type": "ListItem",
+                position: 1,
+                name: "Головна",
+                item: SITE + "/"
+            },
+            {
+                "@type": "ListItem",
+                position: 2,
+                name: "Каталог",
+                item: SITE + "/catalog.html"
+            },
+            {
+                "@type": "ListItem",
+                position: 3,
+                name: p.title,
+                item: p.url
+            }
+        ]
     };
 
     const related = products.filter(q =>
@@ -400,209 +464,260 @@ function page(p) {
     <meta name="robots" content="noindex, nofollow">
 
     <link rel="canonical" href="${escape(p.url)}">
+    <link rel="icon" type="image/png" href="${SITE}/favicon32_only_o.png">
 
     <meta property="og:title" content="${escape(p.title)} | Monal">
     <meta property="og:description" content="${escape(p.description)}">
     <meta property="og:image" content="${escape(p.images[0])}">
     <meta property="og:url" content="${escape(p.url)}">
+    <meta property="og:type" content="product">
 
-    <script type="application/ld+json">${json(schema)}</script>
+    <link rel="stylesheet" href="${SITE}/style.css">
+    <link rel="stylesheet" href="${SITE}/catalog.css">
+    <link rel="stylesheet" href="${SITE}/site-shell.css">
+
+    <script id="monal-product-schema" type="application/ld+json">${json(schema)}</script>
+    <script type="application/ld+json">${json(breadcrumbs)}</script>
 
     <style>
-        * {
-            box-sizing: border-box;
+        body.product-detail-page {
+            background: #f4f0e7;
         }
 
-        body {
-            margin: 0;
-            color: #241f1c;
-            background: #f6f3ef;
-            font: 16px/1.65 Arial, sans-serif;
+        .monal-product-main {
+            width: min(1120px, calc(100% - 40px));
+            margin: 0 auto;
+            padding: 36px 0 60px;
         }
 
-        a {
+        .monal-product-breadcrumb {
+            margin: 0 0 20px;
+            font-size: 12px;
+        }
+
+        .monal-product-breadcrumb a,
+        .monal-product-related a {
             color: inherit;
         }
 
-        header,
-        footer {
-            padding: 24px max(5vw, 24px);
-            border-bottom: 1px solid #d8d1c9;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-
-        header a:first-child {
-            font: 34px Georgia, serif;
-            text-decoration: none;
-        }
-
-        main {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 36px 24px 60px;
-        }
-
-        article {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 48px;
-            align-items: start;
-        }
-
-        h1 {
-            font: 36px/1.25 Georgia, serif;
-        }
-
-        .photo {
+        body.product-detail-page .product-modal-dialog {
             width: 100%;
-            max-height: 580px;
-            object-fit: contain;
+            max-height: none;
+            overflow: visible;
+            padding: 26px 0;
+            box-shadow: none;
         }
 
-        .price {
-            font-size: 30px;
+        .monal-product-info h1 {
+            margin: 0;
+            font-size: clamp(24px, 3vw, 40px);
+            line-height: 1.2;
+            font-weight: 600;
         }
 
-        .gallery {
+        .monal-product-thumbs {
             display: flex;
-            gap: 12px;
+            justify-content: center;
+            gap: 10px;
             flex-wrap: wrap;
+            margin-top: 14px;
         }
 
-        .gallery img {
-            width: 100px;
+        .monal-product-thumb {
+            width: 68px;
+            height: 68px;
+            padding: 4px;
+            background: transparent;
+            border: 1px solid #c9c2b7;
+            cursor: pointer;
+        }
+
+        .monal-product-thumb img {
+            width: 100%;
+            height: 100%;
             object-fit: contain;
         }
 
-        .action {
-            display: inline-block;
-            padding: 12px 24px;
-            background: #292521;
-            color: white;
+        .monal-product-stock {
+            margin: 14px 0 0;
+            font-size: 13px;
+        }
+
+        .monal-product-price {
+            margin: 24px 0 0;
+        }
+
+        #monal-product-buy:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        #monal-product-status {
+            min-height: 20px;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .monal-product-related {
+            margin-top: 30px;
+            border-top: 1px solid #c9c2b7;
+            padding-top: 24px;
+        }
+
+        .monal-product-related .product-modal-volumes a {
+            border: 1px solid #11110f;
+            padding: 9px 14px;
             text-decoration: none;
+            font-size: 12px;
         }
 
-        .related {
-            margin-top: 40px;
-        }
-
-        @media (max-width: 700px) {
-            article {
-                grid-template-columns: 1fr;
-                gap: 12px;
+        @media (max-width: 760px) {
+            body.product-detail-page .product-modal-dialog {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 22px;
+                padding: 12px 0;
             }
 
-            h1 {
-                font-size: 28px;
+            body.product-detail-page .product-modal-gallery > img {
+                height: 300px;
+            }
+
+            .monal-product-main {
+                width: calc(100% - 32px);
+                padding-top: 22px;
             }
         }
     </style>
+
 </head>
 
-<body>
+<body class="site-page catalog-page product-detail-page">
 
-    <header>
-        <a href="${SITE}/">Mōnal</a>
-        <a href="${SITE}/catalog.html">Каталог</a>
-    </header>
+    <main class="monal-product-main">
 
-    <main>
-
-        <p>
-            <a href="../index.html">
-                Усі товари (перегляд)
-            </a>
+        <p class="monal-product-breadcrumb">
+            <a href="${SITE}/">Головна</a> /
+            <a href="${SITE}/catalog.html">Каталог</a> /
+            ${escape(p.title)}
         </p>
 
-        <article>
+        <article class="product-modal-dialog">
 
-            <div>
-                <img
-                    class="photo"
-                    src="${escape(p.images[0])}"
-                    alt="${escape(p.title)}"
-                >
+            <div class="product-modal-media">
 
-                <div class="gallery">
-                    ${p.images.slice(1).map(url => `
-                        <img
-                            src="${escape(url)}"
-                            alt="${escape(p.title)}"
-                            loading="lazy"
-                        >
-                    `).join("")}
+                <div class="product-modal-gallery">
+                    <img
+                        id="monal-product-photo"
+                        src="${escape(p.images[0])}"
+                        alt="${escape(p.title)}"
+                    >
                 </div>
+
+                ${p.images.length > 1 ? `
+                    <div class="monal-product-thumbs">
+
+                        ${p.images.map((url, i) => `
+                            <button
+                                type="button"
+                                class="monal-product-thumb"
+                                data-image="${escape(url)}"
+                                aria-label="Фото ${i + 1}"
+                            >
+                                <img src="${escape(url)}" alt="">
+                            </button>
+                        `).join("")}
+
+                    </div>
+                ` : ""}
+
             </div>
 
-            <div>
+            <div class="product-modal-info monal-product-info">
 
                 <h1>${escape(p.title)}</h1>
 
-                <p class="price">
+                ${p.notes.length ? `
+                    <div class="product-modal-pyramid">
+
+                        ${p.notes.map(([label, value]) => `
+                            <p>
+                                <span>${escape(label)}:</span>
+                                <strong>${escape(value)}</strong>
+                            </p>
+                        `).join("")}
+
+                    </div>
+                ` : ""}
+
+                <p class="product-modal-description">
+                    ${escape(p.description)}
+                </p>
+
+                <p
+                    id="monal-product-price"
+                    class="product-modal-price monal-product-price"
+                >
                     ${escape(
                         new Intl.NumberFormat("uk-UA").format(p.price)
                     )} ₴
                 </p>
 
-                <p>
+                <p
+                    id="monal-product-stock"
+                    class="monal-product-stock"
+                >
                     ${p.is_in_stock
                         ? "В наявності"
                         : "Немає в наявності"}
                 </p>
 
-                <p>${escape(p.description)}</p>
-
-                ${p.notes.length ? `
-                    <h2>Ноти аромату</h2>
-
-                    <dl>
-                        ${p.notes.map(([label, value]) => `
-                            <dt>${escape(label)}</dt>
-                            <dd>${escape(value)}</dd>
-                        `).join("")}
-                    </dl>
-                ` : ""}
-
-                <a
-                    class="action"
-                    href="${SITE}/catalog.html${p.aroma_slug
-                        ? "?aroma=" + encodeURIComponent(p.aroma_slug)
-                        : ""}#catalog"
+                <button
+                    type="button"
+                    id="monal-product-buy"
+                    class="product-modal-buy"
+                    disabled
                 >
-                    Перейти до каталогу
-                </a>
+                    ДОДАТИ В КОШИК
+                </button>
+
+                <p id="monal-product-status" role="status">
+                    Перевірка наявності…
+                </p>
 
             </div>
 
         </article>
 
         ${related.length ? `
-            <section class="related">
+            <section class="monal-product-related">
 
                 <h2>Інші варіанти аромату</h2>
 
-                <ul>
+                <div class="product-modal-volumes">
+
                     ${related.map(q => `
-                        <li>
-                            <a href="monal-${q.id}.html">
-                                ${escape(q.title)}
-                            </a>
-                        </li>
+                        <a href="monal-${q.id}.html">
+                            ${escape(q.title)}
+                        </a>
                     `).join("")}
-                </ul>
+
+                </div>
 
             </section>
         ` : ""}
 
+        <p>
+            <a href="${SITE}/delivery.html">
+                Доставка та оплата
+            </a>
+        </p>
+
     </main>
 
-    <footer>
-        <a href="${SITE}/delivery.html">Доставка та оплата</a>
-        <a href="${SITE}/contacts.html">Контакти</a>
-    </footer>
+    <script id="monal-product-data" type="application/json">${json(p)}</script>
+
+    <script src="${SITE}/site-shell.js" data-root="${SITE}/"></script>
+    <script src="../product-page.js"></script>
 
 </body>
 </html>
@@ -614,6 +729,11 @@ function page(p) {
 await fs.mkdir(
     path.join(OUT, "products"),
     { recursive: true }
+);
+
+await fs.copyFile(
+    path.join(ROOT, "product-page.js"),
+    path.join(OUT, "product-page.js")
 );
 
 for (const p of products) {

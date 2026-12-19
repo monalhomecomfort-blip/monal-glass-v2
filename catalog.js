@@ -425,8 +425,11 @@ function getStaticCatalogVariantOverrides(product, productType, aromaKey) {
             ...volumes[volume],
             price: price > 0 ? price : volumes[volume].price,
             image: images[0] || volumes[volume].image,
-            galleryImages: images.length ? images : undefined,
-            isInStock: override.is_in_stock !== false
+            galleryImages: images.length ? images : volumes[volume].galleryImages,
+            isInStock: override.is_in_stock !== false && override.visibility_status !== "hidden",
+            productId: Number(override.products_catalog_id || 0) || volumes[volume].productId,
+            productKey: override.product_key || volumes[volume].productKey,
+            categorySlug: override.category_slug || volumes[volume].categorySlug
         };
     });
 
@@ -3862,6 +3865,58 @@ function applyStaticCatalogOverrideToCard(
     }
 }
 
+async function loadStaticCatalogIndex() {
+    try {
+        const response = await fetch(
+            "https://monal-mono-pay-production.up.railway.app/api/site-catalog/static-index",
+            { cache: "no-store" }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.ok || !Array.isArray(data.products)) {
+            throw new Error("Не вдалося завантажити static index");
+        }
+
+        window.SITE_CATALOG_STATIC_INDEX = data.products;
+
+        const standardCategories = ["parfums", "aromadiffusers", "refills"];
+
+        data.products.forEach(function (product) {
+            let cardId = "";
+
+            if (standardCategories.includes(product.category_slug)) {
+                cardId = String(product.static_card_id || "").trim();
+            } else if (product.category_slug === "parfum-testers") {
+                const match = String(product.product_key || "")
+                    .match(/^tester_(.+)_3ml$/i);
+
+                if (match) {
+                    const aromaKey = match[1].toLowerCase().replace(/_/g, "-");
+
+                    if (PARFUM_MODAL_PRODUCTS[aromaKey]?.volumes?.["3"]) {
+                        cardId = `parfum-${aromaKey}-3`;
+                    }
+                }
+            }
+
+            if (!cardId) return;
+
+            applyStaticCatalogOverrideToCard({
+                static_card_id: cardId,
+                products_catalog_id: product.products_catalog_id,
+                product_key: product.product_key,
+                category_slug: product.category_slug,
+                price: product.price,
+                is_in_stock: product.is_in_stock,
+                visibility_status: "inherit"
+            });
+        });
+
+    } catch (error) {
+        console.error("LOAD STATIC CATALOG INDEX ERROR:", error);
+    }
+}
 
 async function loadStaticCatalogOverrides() {
     try {
@@ -3908,8 +3963,9 @@ async function loadStaticCatalogOverrides() {
 
 window.SITE_CATALOG_READY =
     (async function loadPublishedSiteCatalogProducts() {
+        await loadStaticCatalogIndex();
         await loadStaticCatalogOverrides();
-
+        
         try {
             const response =
                 await fetch(

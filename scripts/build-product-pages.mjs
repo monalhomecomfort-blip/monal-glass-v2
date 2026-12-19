@@ -192,6 +192,25 @@ function add(row, data) {
         item_id: "monal-" + id,
         product_key: row.product_key,
         category_slug: row.category_slug,
+        catalog_card_id: data.source === "staff"
+            ? "site-product-" + Number(row.id)
+            : row.category_slug === "parfum-testers"
+                ? "seo-" + id
+                : text(row.static_card_id) || "seo-" + id,
+        catalog_section_id: row.category_slug === "parfums"
+            ? "parfums-" + Number(
+                data.source === "staff"
+                    ? row.volume_value || 0
+                    : row.capacity_ml || 0
+            )
+            : row.category_slug,
+        catalog_volume_label: data.source === "staff"
+            ? text(row.volume_label) || [
+                row.volume_value, row.volume_unit
+            ].filter(value => value != null && value !== "").join(" ")
+            : row.category_slug === "parfum-testers"
+                ? "3 ml"
+                : (row.capacity_ml ? row.capacity_ml + " ml" : ""),
         aroma_slug: data.aroma_slug || "",
         source: data.source,
         title: data.title,

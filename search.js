@@ -930,7 +930,8 @@
         if (
             document.body.classList.contains(
                 "catalog-page"
-            )
+            ) &&
+            !document.body.dataset.catalogCategory
         ) {
             products = collectProducts(document);
             productsLoaded = true;
@@ -1051,7 +1052,8 @@
         if (
             document.body.classList.contains(
                 "catalog-page"
-            )
+            ) &&
+            !document.body.dataset.catalogCategory
         ) {
             const card =
                 document.getElementById(

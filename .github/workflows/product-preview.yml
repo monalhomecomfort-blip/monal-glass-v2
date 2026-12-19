@@ -1,0 +1,30 @@
+name: Monal product preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build product preview
+        run: node scripts/build-product-pages.mjs
+
+      - name: Save preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: monal-product-preview
+          path: product-preview/
+          if-no-files-found: error

@@ -1,0 +1,149 @@
+name: Monal site publication
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish on monal.com.ua"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monal-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate product pages
+        run: node scripts/build-product-pages.mjs
+
+      - name: Prepare full website
+        run: |
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          root = Path.cwd()
+          preview = root / "product-preview"
+          site = root / "_site"
+
+          report = json.loads(
+              (preview / "report.json").read_text(encoding="utf-8")
+          )
+
+          products = json.loads(
+              (preview / "products.json").read_text(encoding="utf-8")
+          )
+
+          if (
+              report["invalid"] or
+              not products or
+              report["total"] != len(products)
+          ):
+              raise SystemExit(
+                  "Помилки в каталозі. Публікацію зупинено."
+              )
+
+          expected = {
+              p["item_id"] + ".html"
+              for p in products
+          }
+
+          actual = {
+              p.name
+              for p in (preview / "products").glob("*.html")
+          }
+
+          if expected != actual or len(expected) != len(products):
+              raise SystemExit(
+                  "Не всі товарні сторінки згенеровано."
+              )
+
+          site.mkdir(exist_ok=False)
+
+          excluded = {
+              ".git",
+              ".github",
+              "scripts",
+              "product-preview",
+              "_site",
+              "products"
+          }
+
+          for item in root.iterdir():
+              if item.name in excluded:
+                  continue
+
+              target = site / item.name
+
+              if item.is_dir():
+                  shutil.copytree(item, target)
+              else:
+                  shutil.copy2(item, target)
+
+          shutil.copytree(
+              preview / "products",
+              site / "products"
+          )
+
+          for filename in [
+              "index.html",
+              "catalog.html",
+              "cart.html",
+              "cart.js",
+              "product-page.js",
+              "robots.txt",
+              "sitemap.xml",
+              "CNAME"
+          ]:
+              if not (site / filename).is_file():
+                  raise SystemExit(
+                      "Відсутній файл сайту: " + filename
+                  )
+
+          print(
+              "Готово до публікації:",
+              len(products),
+              "товарних сторінок"
+          )
+          PY
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: ${{ inputs.publish == true }}
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4

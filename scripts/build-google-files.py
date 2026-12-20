@@ -176,9 +176,31 @@ for p in products:
 
     item = ET.SubElement(channel, "item")
 
+    merchant_title = " ".join(p["title"].split())
+    merchant_title = merchant_title.replace(" ml", " мл").replace(
+        " ML", " мл"
+    )
+
+    if not any(
+        brand in merchant_title.casefold()
+        for brand in ("monal", "mōnal")
+    ):
+        merchant_title += " — Monal"
+
+    merchant_description = [
+        merchant_title + ".",
+        " ".join(p["description"].split())
+    ]
+
+    merchant_description.extend(
+        str(label) + ": " + str(value)
+        for label, value in p.get("notes", [])
+        if value
+    )
+
     field(item, "id", merchant_id)
-    field(item, "title", p["title"][:150])
-    field(item, "description", p["description"][:5000])
+    field(item, "title", merchant_title[:150])
+    field(item, "description", " ".join(merchant_description)[:5000])
     field(item, "link", p["url"])
     field(item, "image_link", p["images"][0])
 
@@ -200,11 +222,30 @@ for p in products:
     field(item, "condition", "new")
     field(item, "brand", "Monal")
 
-    field(
-        item,
-        "product_type",
+    product_type = {
+        "parfums": "Аромати для дому > Парфуми для інтер’єру",
+        "aromadiffusers": "Аромати для дому > Аромадифузори",
+        "gift-sets": "Аромати для дому > Подарункові набори",
+        "refills": "Аромати для дому > Рефіли для аромадифузорів",
+        "parfum-testers": "Аромати для дому > Тестери парфумів"
+    }.get(
+        p["category_slug"],
         p["cart_label"] or p["category_slug"]
     )
+
+    if p["category_slug"] in (
+        "parfums",
+        "aromadiffusers",
+        "refills",
+        "parfum-testers"
+    ):
+        volume = str(p.get("catalog_volume_label") or "").strip()
+        volume = volume.replace(" ml", " мл").replace(" ML", " мл")
+
+        if volume:
+            product_type += " > " + volume
+
+    field(item, "product_type", product_type)
 
 feed = ET.ElementTree(rss)
 

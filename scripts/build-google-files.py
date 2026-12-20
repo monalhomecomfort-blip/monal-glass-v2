@@ -119,10 +119,64 @@ def field(item, name, value):
         f"{{{G}}}{name}"
     ).text = str(value)
 
+# ===================== LEGACY MERCHANT IDS =====================
+
+LEGACY_MERCHANT_IDS = {
+    # Аромадифузори 200 ml
+    "monal-2": "monal_diffuser_shadow_of_fig",
+    "monal-3": "monal_diffuser_nocturne",
+    "monal-4": "monal_diffuser_crown_of_olive",
+    "monal-5": "monal_diffuser_green_haven",
+    "monal-6": "monal_diffuser_vesper",
+    "monal-7": "monal_diffuser_rosalya",
+    "monal-8": "monal_diffuser_drift",
+    "monal-9": "monal_diffuser_freedom",
+    "monal-10": "monal_diffuser_golden_rum",
+    "monal-11": "monal_diffuser_stone_&_salt",
+
+    # Рефіли 275 ml
+    "monal-12": "monal_refill_shadow_of_fig",
+    "monal-13": "monal_refill_nocturne",
+    "monal-14": "monal_refill_crown_of_olive",
+    "monal-15": "monal_refill_green_haven",
+    "monal-16": "monal_refill_vesper",
+    "monal-17": "monal_refill_rosalya",
+    "monal-18": "monal_refill_drift",
+    "monal-19": "monal_refill_freedom",
+    "monal-20": "monal_refill_golden_rum",
+    "monal-21": "monal_refill_stone_and_salt",
+
+    # Парфуми 100 ml
+    "monal-23": "monal_home_perfume_golden_rum",
+    "monal-24": "monal_home_perfume_stone_&_salt",
+    "monal-25": "monal_home_perfume_drift",
+    "monal-26": "monal_home_perfume_freedom",
+    "monal-27": "monal_home_perfume_green_haven",
+    "monal-28": "monal_home_perfume_nocturne",
+    "monal-29": "monal_home_perfume_crown_of_olive",
+    "monal-30": "monal_home_perfume_shadow_of_fig",
+    "monal-31": "monal_home_perfume_vesper",
+    "monal-32": "monal_home_perfume_rosalya"
+}
+
+merchant_ids = set()
+
 for p in products:
+    merchant_id = LEGACY_MERCHANT_IDS.get(
+        p["item_id"],
+        p["item_id"]
+    )
+
+    if merchant_id in merchant_ids:
+        raise SystemExit(
+            "Дубль Merchant ID: " + merchant_id
+        )
+
+    merchant_ids.add(merchant_id)
+
     item = ET.SubElement(channel, "item")
 
-    field(item, "id", p["item_id"])
+    field(item, "id", merchant_id)
     field(item, "title", p["title"][:150])
     field(item, "description", p["description"][:5000])
     field(item, "link", p["url"])

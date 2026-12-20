@@ -670,6 +670,122 @@ function calcPromoDiscount(cart, code = PROMO_CODE) {
 
     return Math.min(Number(PROMO.discount || 0), eligibleSum);
 }
+
+/* ===================== GA4 ECOMMERCE ===================== */
+
+const MONAL_ANALYTICS_LEGACY_IDS = {
+    2: "monal_diffuser_shadow_of_fig",
+    3: "monal_diffuser_nocturne",
+    4: "monal_diffuser_crown_of_olive",
+    5: "monal_diffuser_green_haven",
+    6: "monal_diffuser_vesper",
+    7: "monal_diffuser_rosalya",
+    8: "monal_diffuser_drift",
+    9: "monal_diffuser_freedom",
+    10: "monal_diffuser_golden_rum",
+    11: "monal_diffuser_stone_&_salt",
+
+    12: "monal_refill_shadow_of_fig",
+    13: "monal_refill_nocturne",
+    14: "monal_refill_crown_of_olive",
+    15: "monal_refill_green_haven",
+    16: "monal_refill_vesper",
+    17: "monal_refill_rosalya",
+    18: "monal_refill_drift",
+    19: "monal_refill_freedom",
+    20: "monal_refill_golden_rum",
+    21: "monal_refill_stone_and_salt",
+
+    23: "monal_home_perfume_golden_rum",
+    24: "monal_home_perfume_stone_&_salt",
+    25: "monal_home_perfume_drift",
+    26: "monal_home_perfume_freedom",
+    27: "monal_home_perfume_green_haven",
+    28: "monal_home_perfume_nocturne",
+    29: "monal_home_perfume_crown_of_olive",
+    30: "monal_home_perfume_shadow_of_fig",
+    31: "monal_home_perfume_vesper",
+    32: "monal_home_perfume_rosalya",
+
+    33: "monal_discovery_set"
+};
+
+function getMonalAnalyticsItemId(productId) {
+    const id = Number(productId);
+
+    if (!Number.isInteger(id) || id <= 0) return "";
+
+    return MONAL_ANALYTICS_LEGACY_IDS[id] || "monal-" + id;
+}
+
+function getMonalAnalyticsItem(item) {
+    if (!item) return null;
+
+    const name = String(item.name || "").trim();
+    const label = String(item.label || "").trim();
+    const price = Number(item.price);
+
+    if (!name || !Number.isFinite(price) || price < 0) {
+        return null;
+    }
+
+    const productId = getCartItemProductId(item);
+    const isDiscovery = /^discovery set/i.test(name);
+
+    const itemId = isDiscovery
+        ? "monal_discovery_set"
+        : getMonalAnalyticsItemId(productId);
+
+    const itemName = label &&
+        !name.toLowerCase().startsWith(label.toLowerCase())
+        ? label + " " + name
+        : name;
+
+    return {
+        ...(itemId ? { item_id: itemId } : {}),
+        item_name: itemName,
+        item_brand: "Monal",
+        item_category: isDiscovery
+            ? "discovery"
+            : String(item.category_slug || label || "other"),
+        price: price,
+        quantity: 1
+    };
+}
+
+function trackMonalCartEvent(eventName, cartItems) {
+    try {
+        if (
+            location.origin !== "https://monal.com.ua" ||
+            typeof window.gtag !== "function"
+        ) {
+            return;
+        }
+
+        const items = cartItems
+            .map(getMonalAnalyticsItem)
+            .filter(Boolean);
+
+        if (!items.length) return;
+
+        const value = Math.round(
+            items.reduce(
+                (sum, item) => sum + item.price * item.quantity,
+                0
+            ) * 100
+        ) / 100;
+
+        window.gtag("event", eventName, {
+            send_to: "G-87PVMWLBDF",
+            currency: "UAH",
+            value: value,
+            items: items
+        });
+    } catch (error) {
+        console.warn("Monal analytics:", error);
+    }
+}
+
 /* ===================== КОШИК ===================== */
 
 function updateCartCount() {
@@ -766,6 +882,8 @@ async function addToCart(
         "cart",
         JSON.stringify(cart)
     );
+
+    trackMonalCartEvent("add_to_cart", [item]);
 
     clearStoredPersonalPromoCodeData();
     localStorage.removeItem("promo_code");
@@ -1617,8 +1735,12 @@ function renderCart() {
 
 function removeFromCart(index) {
     const cart = JSON.parse(localStorage.getItem("cart")) || [];
+    const removedItem = cart[index];
+
     cart.splice(index, 1);
     localStorage.setItem("cart", JSON.stringify(cart));
+
+    trackMonalCartEvent("remove_from_cart", [removedItem]);
 
     clearStoredPersonalPromoCodeData();
     localStorage.removeItem("promo_code");
@@ -2591,6 +2713,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateCartCount();
     renderCart();
 
+    if (isCartPage) {
+        const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+        trackMonalCartEvent("view_cart", cart);
+    }
+
     if (typeof loadNPFromJSON === "function") {
         loadNPFromJSON();
     }
@@ -2848,6 +2975,8 @@ function addGiftPackagingToCart() {
         });
 
         localStorage.setItem("cart", JSON.stringify(cart));
+
+        trackMonalCartEvent("add_to_cart", [cart[cart.length - 1]]);
     }
 
     updateCartCount();

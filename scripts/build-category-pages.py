@@ -407,3 +407,41 @@ for slug, name in CATEGORIES.items():
     )
 
     print("Category:", slug, "OK")
+
+
+# ===================== CATALOG PRODUCT LINKS =====================
+
+catalog_page = template
+linked_count = 0
+
+for p in products:
+    if p["source"] != "static":
+        continue
+
+    if p["category_slug"] not in ("parfums", "aromadiffusers", "refills"):
+        continue
+
+    card_id = p["catalog_card_id"]
+
+    pattern = (
+        r'(<a\b(?=[^>]*\sid="' + re.escape(card_id) +
+        r'")[^>]*\shref=")[^"]*(")'
+    )
+
+    catalog_page, count = re.subn(
+        pattern,
+        lambda match: match.group(1) + escape(p["url"]) + match.group(2),
+        catalog_page
+    )
+
+    if count > 1:
+        raise ValueError("Дубль картки каталогу: " + card_id)
+
+    linked_count += count
+
+(OUT / "catalog.html").write_text(
+    catalog_page,
+    encoding="utf-8"
+)
+
+print("Catalog product links:", linked_count)

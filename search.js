@@ -931,7 +931,10 @@
             document.body.classList.contains(
                 "catalog-page"
             ) &&
-            !document.body.dataset.catalogCategory
+            !document.body.dataset.catalogCategory &&
+            !document.body.classList.contains(
+                "product-detail-page"
+            )
         ) {
             products = collectProducts(document);
             productsLoaded = true;
@@ -1053,7 +1056,10 @@
             document.body.classList.contains(
                 "catalog-page"
             ) &&
-            !document.body.dataset.catalogCategory
+            !document.body.dataset.catalogCategory &&
+            !document.body.classList.contains(
+                "product-detail-page"
+            )
         ) {
             const card =
                 document.getElementById(

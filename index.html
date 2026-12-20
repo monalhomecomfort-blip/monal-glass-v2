@@ -723,24 +723,46 @@
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "Monal",
-    "alternateName": "Mōnal",
-    "url": "https://monal.com.ua/",
-    "logo": "https://monal.com.ua/images/logo.svg",
-    "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+380930109000",
-        "email": "monalofficial.ua@gmail.com",
-        "contactType": "customer service",
-        "areaServed": "UA",
-        "availableLanguage": "uk"
-    },
-    "sameAs": [
-        "https://www.instagram.com/monal.official/",
-        "https://www.facebook.com/people/Monal/61552030280894/",
-        "https://www.tiktok.com/@monalofficial",
-        "https://t.me/Monalgroup"
+    "@graph": [
+        {
+            "@type": "WebSite",
+            "@id": "https://monal.com.ua/#website",
+            "url": "https://monal.com.ua/",
+            "name": "Monal",
+            "alternateName": [
+                "Mōnal",
+                "Монал"
+            ],
+            "inLanguage": "uk-UA",
+            "publisher": {
+                "@id": "https://monal.com.ua/#organization"
+            }
+        },
+        {
+            "@type": "Organization",
+            "@id": "https://monal.com.ua/#organization",
+            "name": "Monal",
+            "alternateName": [
+                "Mōnal",
+                "Монал"
+            ],
+            "url": "https://monal.com.ua/",
+            "logo": "https://monal.com.ua/images/logo.svg",
+            "contactPoint": {
+                "@type": "ContactPoint",
+                "telephone": "+380930109000",
+                "email": "monalofficial.ua@gmail.com",
+                "contactType": "customer service",
+                "areaServed": "UA",
+                "availableLanguage": "uk"
+            },
+            "sameAs": [
+                "https://www.instagram.com/monal.official/",
+                "https://www.facebook.com/people/Monal/61552030280894/",
+                "https://www.tiktok.com/@monalofficial",
+                "https://t.me/Monalgroup"
+            ]
+        }
     ]
 }
 </script>

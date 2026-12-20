@@ -16646,7 +16646,11 @@ async function renderSiteCatalogProductForm(
                                 id="site-catalog-aroma"
                             >
                                 <option value="">
-                                    Без привʼязки до аромату
+                                    ${
+                                        isAromaticCategory
+                                            ? "Автоматично за назвою товару"
+                                            : "Без привʼязки до аромату"
+                                    }
                                 </option>
 
                                 ${
@@ -18258,7 +18262,13 @@ async function renderSiteCatalogEditForm(
                                 }
                             >
                                 <option value="">
-                                    Без привʼязки до аромату
+                                    ${
+                                        source === "database" &&
+                                        ["aromadiffusers", "refills", "parfums"]
+                                            .includes(category.category_slug)
+                                            ? "Автоматично за назвою товару"
+                                            : "Без привʼязки до аромату"
+                                    }
                                 </option>
 
                                 ${aromasHtml}

@@ -749,6 +749,43 @@ body.catalog-page .product-modal-buy:focus-visible {
         cursor: pointer;
     }
 
+    body.catalog-page:not(.home) .catalog-mobile-aroma-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    body.catalog-page:not(.home) .catalog-mobile-aroma-group .home-mobile-nav-toggle {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 400;
+        line-height: 1.35;
+        text-align: left;
+        text-transform: uppercase;
+        cursor: pointer;
+    }
+
+    body.catalog-page:not(.home) .catalog-mobile-aroma-group .home-mobile-nav-dropdown {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding-left: 14px;
+    }
+
+    body.catalog-page:not(.home) .catalog-mobile-aroma-group.open .home-mobile-nav-dropdown {
+        display: flex;
+    }
+
+    body.catalog-page:not(.home) .catalog-mobile-aroma-group .home-mobile-nav-dropdown a {
+        font-size: 12px;
+        line-height: 1.35;
+    }
+    
     body.catalog-page:not(.home) .home-mobile-close {
         position: absolute;
         top: 18px;

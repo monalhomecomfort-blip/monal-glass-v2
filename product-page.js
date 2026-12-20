@@ -123,7 +123,9 @@
             value: amount,
 
             items: [{
-                item_id: product.item_id,
+                item_id: typeof window.getMonalAnalyticsItemId === "function"
+                    ? window.getMonalAnalyticsItemId(product.id)
+                    : product.item_id,
                 item_name: product.title,
                 item_brand: "Monal",
                 item_category: product.category_slug,
@@ -259,8 +261,6 @@
                     element.textContent = count;
                 }
             });
-
-            track("add_to_cart", amount);
 
             status.textContent = "Додано в кошик";
             buy.disabled = false;

@@ -2532,9 +2532,81 @@ function closePaymentModal() {
     if (modal) modal.style.display = "none";
 }
 
-function goToPayment() {
-  if (!PAYMENT_CONTEXT) return;
-  
+/* ===================== GA4 PAYMENT CONTEXT ===================== */
+
+async function getMonalGA4Context() {
+    try {
+        if (
+            location.origin !== "https://monal.com.ua" ||
+            localStorage.getItem("monal_cookie_consent") !== "accepted" ||
+            typeof window.gtag !== "function"
+        ) {
+            return null;
+        }
+
+        function getGA4Field(field) {
+            return new Promise(resolve => {
+                const timer = setTimeout(() => resolve(null), 700);
+
+                try {
+                    window.gtag(
+                        "get",
+                        "G-87PVMWLBDF",
+                        field,
+                        value => {
+                            clearTimeout(timer);
+                            resolve(value || null);
+                        }
+                    );
+                } catch (error) {
+                    clearTimeout(timer);
+                    resolve(null);
+                }
+            });
+        }
+
+        const [clientId, sessionId] = await Promise.all([
+            getGA4Field("client_id"),
+            getGA4Field("session_id")
+        ]);
+
+        if (
+            !clientId ||
+            localStorage.getItem("monal_cookie_consent") !== "accepted"
+        ) {
+            return null;
+        }
+
+        return {
+            client_id: String(clientId),
+            session_id: sessionId ? String(sessionId) : null
+        };
+
+    } catch (error) {
+        console.warn("Monal GA4 context:", error);
+        return null;
+    }
+}
+
+let monalGA4ContextPending = false;
+
+async function goToPayment() {
+  if (!PAYMENT_CONTEXT || monalGA4ContextPending) return;
+
+  const paymentContext = PAYMENT_CONTEXT;
+
+  monalGA4ContextPending = true;
+
+  let ga4Context;
+
+  try {
+    ga4Context = await getMonalGA4Context();
+  } finally {
+    monalGA4ContextPending = false;
+  }
+
+  if (PAYMENT_CONTEXT !== paymentContext) return;
+
   const userId = localStorage.getItem("user_id");
 
 // 1) реєструємо замовлення
@@ -2543,6 +2615,7 @@ fetch("https://monal-mono-pay-production.up.railway.app/register-order", {
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     orderId: PAYMENT_CONTEXT.orderId,
+    ga4Context: ga4Context,
     text: PAYMENT_CONTEXT.text,
     certificates: PAYMENT_CONTEXT.certificates || null,
     usedCertificates: PAYMENT_CONTEXT.usedCertificates || [],

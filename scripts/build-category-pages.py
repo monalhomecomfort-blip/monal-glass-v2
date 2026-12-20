@@ -254,19 +254,57 @@ for slug, name in CATEGORIES.items():
         f'<body class="catalog-page" data-catalog-category="{slug}">'
     )
 
+    seo_metadata = {
+        "parfums": (
+            "Парфуми для інтер’єру 15 і 100 мл — купити | Monal",
+            "Парфуми для інтер’єру Monal: формати 15 і 100 мл, "
+            "тестери 3 мл. Оберіть аромат для дому, перегляньте "
+            "ноти, ціни та наявність. Доставка по Україні."
+        ),
+        "aromadiffusers": (
+            "Аромадифузори з паличками для дому — купити | Monal",
+            "Аромадифузори Monal для ароматизації дому. "
+            "Оберіть аромат за нотами, перегляньте ціни "
+            "та наявність. Доставка по Україні."
+        ),
+        "gift-sets": (
+            "Подарункові набори ароматів для дому | Monal",
+            "Подарункові набори Monal з ароматами для інтер’єру. "
+            "Підберіть подарунок, перегляньте склад наборів, "
+            "ціни та наявність."
+        ),
+        "refills": (
+            "Рефіли для аромадифузорів — купити | Monal",
+            "Рефіли Monal для поповнення аромадифузорів. "
+            "Оберіть улюблений аромат для дому, перегляньте "
+            "ціни та наявність. Доставка по Україні."
+        ),
+        "discovery": (
+            "Discovery Set — набір ароматів для дому | Monal",
+            "Discovery Set Monal — набір із чотирьох мініатюр "
+            "по 3 мл. Познайомтеся з ароматами для інтер’єру "
+            "та оберіть улюблений."
+        )
+    }
+
+    seo_title, seo_description = (
+        seo_metadata.get(slug, (title, description))
+        if groups else (title, description)
+    )
+
     page = replace_pattern(
         page,
         r'<title>.*?</title>',
-        f'<title>{escape(title)}</title>'
+        f'<title>{escape(seo_title)}</title>'
     )
 
     for attr, field, content in [
-        ("name", "description", description),
-        ("property", "og:title", title),
-        ("property", "og:description", description),
+        ("name", "description", seo_description),
+        ("property", "og:title", seo_title),
+        ("property", "og:description", seo_description),
         ("property", "og:url", url),
-        ("name", "twitter:title", title),
-        ("name", "twitter:description", description)
+        ("name", "twitter:title", seo_title),
+        ("name", "twitter:description", seo_description)
     ]:
         page = replace_pattern(
             page,

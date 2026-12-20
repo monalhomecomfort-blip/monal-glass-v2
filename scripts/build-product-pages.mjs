@@ -410,9 +410,87 @@ for (const row of published) {
 
 products.sort((a, b) => a.id - b.id);
 
+/* ===================== PRODUCT SEO METADATA ===================== */
+
+const SEO_AROMA_ALIASES = {
+    "FAIRYTALE": "Фейрітейл",
+    "GOLDEN RUM": "Голден Ром",
+    "STONE & SALT": "Стоун енд Солт",
+    "DRIFT": "Дрифт",
+    "FREEDOM": "Фрідом",
+    "GREEN HAVEN": "Грін Гейвен",
+    "NOCTURNE": "Ноктюрн",
+    "CROWN OF OLIVE": "Краун оф Олів",
+    "SHADOW OF FIG": "Шедоу оф Фіг",
+    "VESPER": "Веспер",
+    "ROSALYA": "Розалія",
+    "LEATHER ABSOLUTE": "Лезер Абсолют",
+    "AMBER ELITE": "Амбер Еліт",
+    "BOIS NOIR": "Буа Нуар",
+    "ROUGE NOIR": "Руж Нуар",
+    "FUMEE D'AMBRE": "Фюме д’Амбр"
+};
+
+function getProductSeoMetadata(p) {
+    let seoName = text(p.title).replace(
+        /\b(\d+(?:[.,]\d+)?)\s*ml\b/gi,
+        "$1 мл"
+    );
+
+    const normalized = seoName
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[’ʼ‘]/g, "'")
+        .replace(/\s+/g, " ")
+        .toUpperCase();
+
+    const fragranceCategories = [
+        "parfums",
+        "aromadiffusers",
+        "refills",
+        "parfum-testers"
+    ];
+
+    if (fragranceCategories.includes(p.category_slug)) {
+        const match = Object.entries(SEO_AROMA_ALIASES).find(
+            ([name]) => normalized.includes(name)
+        );
+
+        if (
+            match &&
+            !seoName.toLowerCase().includes(match[1].toLowerCase())
+        ) {
+            const volumePattern = /(\s+\d+(?:[.,]\d+)?\s*мл)$/i;
+
+            seoName = volumePattern.test(seoName)
+                ? seoName.replace(volumePattern, (
+                    _, volume
+                ) => " (" + match[1] + ")" + volume)
+                : seoName + " (" + match[1] + ")";
+        }
+    }
+
+    const seoTitle = seoName + " | Monal";
+
+    const fullDescription =
+        seoName + " — Monal. " +
+        text(p.description).replace(/\s+/g, " ");
+
+    const seoDescription = fullDescription.length > 175
+        ? fullDescription.slice(0, 174).replace(/\s+\S*$/, "") + "…"
+        : fullDescription;
+
+    return {
+        title: seoTitle,
+        description: seoDescription
+    };
+}
+
 /* ===================== PRODUCT PAGE TEMPLATE ===================== */
 
 function page(p) {
+    const seo = getProductSeoMetadata(p);
+
     const schema = {
         "@context": "https://schema.org",
         "@type": "Product",
@@ -495,16 +573,16 @@ function page(p) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>${escape(p.title)} | Monal</title>
+    <title>${escape(seo.title)}</title>
 
-    <meta name="description" content="${escape(p.description)}">
+    <meta name="description" content="${escape(seo.description)}">
     <meta name="robots" content="${process.env.MONAL_INDEX_PRODUCTS === "1" ? "index, follow, max-image-preview:large" : "noindex, nofollow"}">
 
     <link rel="canonical" href="${escape(p.url)}">
     <link rel="icon" type="image/png" href="${SITE}/favicon32_only_o.png">
 
-    <meta property="og:title" content="${escape(p.title)} | Monal">
-    <meta property="og:description" content="${escape(p.description)}">
+    <meta property="og:title" content="${escape(seo.title)}">
+    <meta property="og:description" content="${escape(seo.description)}">
     <meta property="og:image" content="${escape(p.images[0])}">
     <meta property="og:url" content="${escape(p.url)}">
     <meta property="og:type" content="product">

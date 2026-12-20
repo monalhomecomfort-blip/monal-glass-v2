@@ -126,7 +126,15 @@
         <button class="home-mobile-close" type="button" aria-label="Закрити меню">✕</button>
         <a href="about.html">Про нас</a>
         <a href="#catalog">Магазин</a>
-        <a href="catalog.html">Аромати</a>
+
+        <div class="home-mobile-nav-group catalog-mobile-aroma-group">
+            <button class="home-mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="catalog-mobile-aromas">
+                Аромати
+            </button>
+
+            <div class="home-mobile-nav-dropdown" id="catalog-mobile-aromas"></div>
+        </div>
+
         <a href="user-account.html" id="mobile-account">Кабінет</a>
         <button class="home-search-trigger home-mobile-search-trigger" type="button">Пошук</button>
         <a href="cart.html">Кошик <span class="burger-cart-count"></span></a>
@@ -997,7 +1005,22 @@
             '.home-catalog-dropdown'
         );
 
+        const mobileAromas = document.getElementById('catalog-mobile-aromas');
+
         if (!desktopMenu) return;
+
+        function syncMobileAromas() {
+            if (!mobileAromas) return;
+
+            mobileAromas.replaceChildren(
+                ...Array.from(desktopMenu.querySelectorAll('a[href]'))
+                    .map(function (link) {
+                        return link.cloneNode(true);
+                    })
+            );
+        }
+
+        syncMobileAromas();
 
         try {
             const response = await fetch(
@@ -1020,9 +1043,7 @@
                     .map(function (link) {
                         const url = new URL(link.href, window.location.href);
 
-                        return String(
-                            url.searchParams.get('aroma') || ''
-                        )
+                        return String(url.searchParams.get('aroma') || '')
                             .trim()
                             .toLowerCase();
                     })
@@ -1037,16 +1058,9 @@
                 const name = String(product.aroma_display_name || '')
                     .trim();
 
-                if (
-                    !slug ||
-                    !name ||
-                    existingSlugs.has(slug)
-                ) {
-                    return;
-                }
+                if (!slug || !name || existingSlugs.has(slug)) return;
 
-                const link =
-                    document.createElement('a');
+                const link = document.createElement('a');
 
                 link.href =
                     '?aroma=' +
@@ -1057,15 +1071,13 @@
                     name.toLocaleUpperCase('uk-UA');
 
                 desktopMenu.appendChild(link);
-
                 existingSlugs.add(slug);
             });
 
+            syncMobileAromas();
+
         } catch (error) {
-            console.error(
-                'CATALOG AROMA MENU ERROR:',
-                error
-            );
+            console.error('CATALOG AROMA MENU ERROR:', error);
         }
     })();
 </script>
@@ -1140,10 +1152,23 @@
             setMobileMenu(false);
         });
 
-        mobileMenu.querySelectorAll('a').forEach(function (link) {
-            link.addEventListener('click', function () {
+        mobileMenu.addEventListener('click', function (event) {
+            const toggle = event.target.closest('.home-mobile-nav-toggle');
+
+            if (toggle) {
+                const group = toggle.closest('.home-mobile-nav-group');
+
+                if (!group) return;
+
+                const isOpen = group.classList.toggle('open');
+
+                toggle.setAttribute('aria-expanded', String(isOpen));
+                return;
+            }
+
+            if (event.target.closest('a')) {
                 setMobileMenu(false);
-            });
+            }
         });
 
         document.addEventListener('keydown', function (event) {

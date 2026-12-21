@@ -437,6 +437,23 @@ function getProductSeoMetadata(p) {
         "$1 мл"
     );
 
+    if (p.category_slug === "parfums") {
+        seoName = seoName.replace(
+            /^Парфуми для інтер[’'ʼ]єру(?=\s|$)/i,
+            "Парфуми для дому"
+        );
+    } else if (p.category_slug === "parfum-testers") {
+        seoName = seoName.replace(
+            /^Тестер парфумів для інтер[’'ʼ]єру(?=\s|$)/i,
+            "Тестер парфумів для дому"
+        );
+    } else if (p.category_slug === "aromadiffusers") {
+        seoName = seoName.replace(
+            /^Аромадифузор(?:\s+для\s+(?:дому|інтер[’'ʼ]єру))?(?=\s|$)/i,
+            "Аромадифузор для дому"
+        );
+    }
+    
     const normalized = seoName
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -472,9 +489,21 @@ function getProductSeoMetadata(p) {
 
     const seoTitle = seoName + " | Monal";
 
-    const fullDescription =
-        seoName + " — Monal. " +
-        text(p.description).replace(/\s+/g, " ");
+    const seoFormat = ({
+        parfums: p.catalog_section_id === "parfums-15"
+            ? "Парфумований спрей для дому."
+            : "Ароматичний спрей для дому (рум-спрей).",
+        aromadiffusers: "Дифузор з паличками.",
+        refills: "Наповнювач для аромадифузора.",
+        "parfum-testers": "Пробник аромату для дому.",
+        "gift-sets": "Набір ароматів для дому."
+    })[p.category_slug] || "";
+
+    const fullDescription = [
+        seoName + " — Monal.",
+        seoFormat,
+        text(p.description).replace(/\s+/g, " ")
+    ].filter(Boolean).join(" ");
 
     const seoDescription = fullDescription.length > 175
         ? fullDescription.slice(0, 174).replace(/\s+\S*$/, "") + "…"

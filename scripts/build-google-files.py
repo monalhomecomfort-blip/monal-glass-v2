@@ -1,4 +1,5 @@
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -181,15 +182,55 @@ for p in products:
         " ML", " мл"
     )
 
+    if p["category_slug"] == "parfums":
+        merchant_title = re.sub(
+            r"^Парфуми для інтер[’'ʼ]єру(?=\s|$)",
+            "Парфуми для дому",
+            merchant_title,
+            flags=re.IGNORECASE
+        )
+
+    elif p["category_slug"] == "parfum-testers":
+        merchant_title = re.sub(
+            r"^Тестер парфумів для інтер[’'ʼ]єру(?=\s|$)",
+            "Тестер парфумів для дому",
+            merchant_title,
+            flags=re.IGNORECASE
+        )
+
+    elif p["category_slug"] == "aromadiffusers":
+        merchant_title = re.sub(
+            r"^Аромадифузор(?:\s+для\s+(?:дому|інтер[’'ʼ]єру))?(?=\s|$)",
+            "Аромадифузор для дому",
+            merchant_title,
+            flags=re.IGNORECASE
+        )
+        
     if not any(
         brand in merchant_title.casefold()
         for brand in ("monal", "mōnal")
     ):
         merchant_title += " — Monal"
 
+    merchant_format = {
+        "parfums": (
+            "Ароматичний спрей для дому."
+            if p["catalog_section_id"] == "parfums-15"
+            else "Парфумований спрей для дому (рум-спрей)."
+        ),
+        "aromadiffusers": "Ароматизатор для дому з паличками.",
+        "refills": "Наповнювач для аромадифузора.",
+        "parfum-testers": "Пробник аромату для дому.",
+        "gift-sets": "Набір ароматів для дому."
+    }.get(p["category_slug"], "")
+
     merchant_description = [
-        merchant_title + ".",
-        " ".join(p["description"].split())
+        part for part in (
+            merchant_title + ".",
+            merchant_format,
+            " ".join(p["description"].split())
+        )
+        if part
     ]
 
     merchant_description.extend(

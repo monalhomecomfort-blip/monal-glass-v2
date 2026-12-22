@@ -135,6 +135,9 @@ jobs:
 
       - name: Generate category pages
         run: python3 scripts/build-category-pages.py
+
+      - name: Generate advice pages
+        run: python3 scripts/build-advice-pages.py
           
       - name: Upload website
         uses: actions/upload-pages-artifact@v4

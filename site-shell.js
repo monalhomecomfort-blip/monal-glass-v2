@@ -154,6 +154,7 @@
 
             <nav class="home-footer-links" aria-label="Додаткова навігація">
                 <a href="${root}partners.html">Партнерам</a>
+                <a href="${root}advice.html">Поради</a>
                 <a href="${root}account/loyalty.html">Програма лояльності</a>
                 <a href="${root}delivery.html">Обмін та повернення</a>
                 <a href="${root}delivery.html">Оплата та доставка</a>

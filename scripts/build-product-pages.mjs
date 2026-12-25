@@ -231,6 +231,49 @@ function add(row, data) {
 for (const row of staticRows) {
     const category = row.category_slug;
 
+    if (
+        category === "gift-sets" &&
+        row.static_card_id === "ten-mini-card"
+    ) {
+        const override = overrideById.get(
+            Number(row.products_catalog_id)
+        ) || {};
+
+        if (override.visibility_status === "hidden") {
+            skip(row, "Приховано у Staff");
+            continue;
+        }
+
+        const name = text(override.display_name) || "TEN MINI";
+        const customImages = imagesFrom(override.images);
+
+        add(row, {
+            source: "static",
+            cart_name: name,
+            cart_label: "Подарунковий набір",
+            title: titleWithVolume(
+                "Набір мініатюр парфумів для дому",
+                name,
+                ""
+            ),
+            description:
+                text(override.product_description) ||
+                text(override.short_description) ||
+                "Набір із 10 мініатюр парфумів для дому Mōnal для знайомства з колекцією ароматів.",
+            images: customImages.length
+                ? customImages
+                : [
+                    "images/gifts/ten mini_4 (1).png",
+                    "images/gifts/ten mini_1 (1).png",
+                    "images/gifts/ten mini_3 (1).png",
+                    "images/gifts/ten mini_5 (1).png"
+                ].map(imageUrl),
+            notes: []
+        });
+
+        continue;
+    }
+
     if (!Object.hasOwn(labels, category)) {
         skip(row, "Окрема логіка товару або службова позиція");
         continue;

@@ -79,6 +79,10 @@ existing = {
     for node in root.findall(f"{{{SM}}}url/{{{SM}}}loc")
 }
 
+IMAGE = "http://www.google.com/schemas/sitemap-image/1.1"
+
+ET.register_namespace("image", IMAGE)
+
 for p in products:
     if p["url"] in existing:
         continue
@@ -89,6 +93,22 @@ for p in products:
         node,
         f"{{{SM}}}loc"
     ).text = p["url"]
+
+    image_urls = list(dict.fromkeys(
+        url for url in p["images"]
+        if url.startswith(SITE + "/")
+    ))
+
+    for image_url in image_urls[:1000]:
+        image_node = ET.SubElement(
+            node,
+            f"{{{IMAGE}}}image"
+        )
+
+        ET.SubElement(
+            image_node,
+            f"{{{IMAGE}}}loc"
+        ).text = image_url
 
     existing.add(p["url"])
 

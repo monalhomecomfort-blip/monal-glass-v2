@@ -327,16 +327,23 @@ make_page(
 # ===================== SITEMAP =====================
 
 SM = "http://www.sitemaps.org/schemas/sitemap/0.9"
+IMAGE = "http://www.google.com/schemas/sitemap-image/1.1"
 
 ET.register_namespace("", SM)
+ET.register_namespace("image", IMAGE)
 
 sitemap_file = SITE_DIR / "sitemap.xml"
 tree = ET.parse(sitemap_file)
 root = tree.getroot()
 
 existing = {
-    node.text
-    for node in root.findall(f"{{{SM}}}url/{{{SM}}}loc")
+    node.findtext(f"{{{SM}}}loc"): node
+    for node in root.findall(f"{{{SM}}}url")
+}
+
+article_images = {
+    filename(item): SITE + "/" + quote(item["image"], safe="/")
+    for item in all_articles
 }
 
 for name in ["advice.html", *names]:
@@ -346,7 +353,27 @@ for name in ["advice.html", *names]:
     if url not in existing:
         node = ET.SubElement(root, f"{{{SM}}}url")
         ET.SubElement(node, f"{{{SM}}}loc").text = url
-        existing.add(url)
+        existing[url] = node
+
+    node = existing[url]
+    image_url = article_images.get(name)
+
+    if image_url:
+        current_images = {
+            img.findtext(f"{{{IMAGE}}}loc")
+            for img in node.findall(f"{{{IMAGE}}}image")
+        }
+
+        if image_url not in current_images:
+            image_node = ET.SubElement(
+                node,
+                f"{{{IMAGE}}}image"
+            )
+
+            ET.SubElement(
+                image_node,
+                f"{{{IMAGE}}}loc"
+            ).text = image_url
 
 ET.indent(tree, space="  ")
 

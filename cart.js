@@ -1858,6 +1858,10 @@ function showCheckout() {
         'button[onclick="toggleManualNP()"]'
     );
 
+    if (checkout.style.display === "none" && cart.length > 0) {
+        trackMonalCartEvent("begin_checkout", cart);
+    }
+
     checkout.style.display = "block";
 
     if (cityWrap) {

@@ -317,7 +317,7 @@ hub_schema = {
 make_page(
     "Поради: аромати для дому",
     "Поради Mōnal щодо вибору ароматів, парфумів для дому, аромадифузорів, рефілів та парфумерних нот.",
-    "images/backgrounds/home-hero.webp",
+    "images/monal-og.jpg",
     "advice.html",
     hub_body,
     hub_schema

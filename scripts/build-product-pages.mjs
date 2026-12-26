@@ -128,6 +128,57 @@ const { aromas, diffusers, refills } = vm.runInNewContext(
     { timeout: 2000 }
 );
 
+const gallerySource = await fs.readFile(
+    path.join(ROOT, "parfums-gallery.js"),
+    "utf8"
+);
+
+const galleryStart = gallerySource.indexOf(
+    "const parfumsGalleries = {"
+);
+
+const galleryEnd = gallerySource.indexOf(
+    "/* ===================== HELPERS ===================== */"
+);
+
+if (galleryStart < 0 || galleryEnd <= galleryStart) {
+    throw new Error("Не знайдено галереї у parfums-gallery.js");
+}
+
+const {
+    parfums: parfumGalleries,
+    diffusers: diffuserGalleries,
+    refills: refillGalleries
+} = vm.runInNewContext(
+    gallerySource.slice(galleryStart, galleryEnd) +
+    "\n({ parfums: parfumsGalleries, diffusers: aromadiffusersGalleries, refills: refillsGalleries });",
+    {},
+    { timeout: 2000 }
+);
+
+function staticProductImages(overrideImages, image, category, aromaSlug, volume) {
+    const customImages = imagesFrom(overrideImages);
+
+    if (customImages.length) {
+        return customImages;
+    }
+
+    let gallery = [];
+
+    if (category === "parfums" && (volume === 15 || volume === 100)) {
+        const key = volume === 15 ? aromaSlug + "-15" : aromaSlug;
+        gallery = parfumGalleries[key] || [];
+    } else if (category === "aromadiffusers") {
+        gallery = diffuserGalleries[aromaSlug] || [];
+    } else if (category === "refills") {
+        gallery = refillGalleries[aromaSlug] || [];
+    }
+
+    return [...new Set(
+        [image, ...gallery].map(imageUrl).filter(Boolean)
+    )];
+}
+
 /* ===================== LOAD HYBRID CATALOG ===================== */
 
 const [staticRows, overrides, published] = await Promise.all([
@@ -380,8 +431,14 @@ for (const row of staticRows) {
             text(override.short_description) ||
             text(aroma.description),
 
-        images: imagesFrom(override.images, image),
-
+        images: staticProductImages(
+            override.images,
+            image,
+            category,
+            aromaSlug,
+            volume
+        ),
+        
         notes
     });
 }

@@ -272,10 +272,47 @@ for slug, name in CATEGORIES.items():
             "Наразі каталог цієї категорії оновлюється."
         )
 
+    advice_links = {
+        "parfums": [
+            ("advice-how-to-choose-home-fragrance.html", "Як обрати аромат для дому"),
+            ("advice-how-to-choose-fragrance-notes.html", "Довідник парфумерних нот")
+        ],
+        "aromadiffusers": [
+            ("advice-how-to-use-aroma-diffuser.html", "Як користуватися аромадифузором"),
+            ("advice-how-long-aroma-diffuser-lasts.html", "На скільки вистачає аромадифузора")
+        ],
+        "refills": [
+            ("advice-what-is-aroma-diffuser-refill.html", "Що таке рефіл"),
+            ("advice-reed-diffuser-sticks.html", "Як обрати та доглядати за паличками")
+        ],
+        "gift-sets": [
+            ("advice-home-fragrance-as-gift.html", "Як обрати аромат у подарунок"),
+            ("advice-housewarming-gift-ideas.html", "Ідеї подарунків на новосілля")
+        ],
+        "discovery": [
+            ("advice-how-to-choose-home-fragrance.html", "Як обрати аромат для дому"),
+            ("advice-how-to-choose-fragrance-notes.html", "Довідник парфумерних нот")
+        ],
+        "certificates": [
+            ("advice-home-fragrance-as-gift.html", "Як обрати аромат у подарунок")
+        ]
+    }
+
+    links = advice_links.get(slug, []) if groups else []
+
+    advice_html = ""
+    if links:
+        links_html = " · ".join(
+            f'<a href="{escape(href)}" style="color: inherit; text-decoration: underline;">{escape(label)}</a>'
+            for href, label in links
+        )
+        advice_html = f"<p>{links_html}</p>"
+
     main = f'''<main id="catalog" class="catalog-main">
         <header class="catalog-intro">
             <h1>{escape(name.upper())}</h1>
             <p>{escape(description)}</p>
+            {advice_html}
         </header>
         {sections}
     </main>'''

@@ -12,6 +12,29 @@ const SITE_CATALOG_MODAL_GROUPS = {};
 
 const STATIC_CATALOG_OVERRIDES_BY_CARD_ID = {};
 
+async function trackMonalCatalogView(item) {
+    try {
+        if (
+            location.origin !== "https://monal.com.ua" ||
+            typeof window.gtag !== "function" ||
+            typeof trackMonalCartEvent !== "function"
+        ) {
+            return;
+        }
+
+        if (
+            !item.product_id &&
+            typeof loadCartProductsCatalog === "function"
+        ) {
+            await loadCartProductsCatalog();
+        }
+
+        trackMonalCartEvent("view_item", [item]);
+    } catch (error) {
+        console.warn("Monal catalog analytics:", error);
+    }
+}
+
 const PARFUM_MODAL_PRODUCTS = {
     "fairytale": {
         name: "FAIRYTALE",
@@ -944,13 +967,43 @@ function getStaticCatalogModalProduct(
             });
     }
 
+    function trackCurrentProductView() {
+        if (!currentProduct || !currentVolume) return;
+
+        const variant = currentProduct.volumes[currentVolume];
+        if (!variant) return;
+
+        const category = variant.categorySlug || ({
+            parfum: String(currentVolume) === "3"
+                ? "parfum-testers"
+                : "parfums",
+            diffuser: "aromadiffusers",
+            refill: "refills"
+        })[currentProductType];
+
+        void trackMonalCatalogView({
+            name: variant.cartName || currentProduct.name,
+            price: variant.price,
+            label: variant.cartLabel || currentProduct.cartLabel,
+            product_id: variant.productId || undefined,
+            product_key: variant.productKey || undefined,
+            category_slug: category
+        });
+    }
+
     function selectVolume(volume) {
         if (!currentProduct || !currentProduct.volumes[volume]) return;
+
+        const volumeChanged = String(currentVolume) !== String(volume);
 
         currentVolume = volume;
         currentQuantity = 1;
         currentGalleryIndex = 0;
         updateOrderState();
+
+        if (volumeChanged) {
+            trackCurrentProductView();
+        }
     }
 
     function renderVolumeButtons(product) {
@@ -1099,6 +1152,8 @@ function getStaticCatalogModalProduct(
         document.body.classList.add("catalog-modal-open");
         modalDialog.scrollTop = 0;
         closeButton.focus();
+
+        trackCurrentProductView();
     }
 
     function closeModal() {
@@ -1560,6 +1615,13 @@ const DISCOVERY_MODAL_SUBTITLES = {
         document.body.classList.add("catalog-modal-open");
         productsContainer.scrollTop = 0;
         closeButton.focus();
+
+        void trackMonalCatalogView({
+            name: "Discovery set (4 × 3 ml)",
+            price: 395,
+            product_id: 33,
+            category_slug: "discovery"
+        });
     }
 
     function closeModal() {
@@ -2269,6 +2331,14 @@ const DISCOVERY_MODAL_SUBTITLES = {
         document.body.classList.add("catalog-modal-open");
         modalDialog.scrollTop = 0;
         closeButton.focus();
+
+        void trackMonalCatalogView({
+            name: titleElement?.textContent || "TEN MINI",
+            price: unitPrice,
+            label: "Подарунковий набір",
+            product_id: Number(override?.products_catalog_id || 34),
+            category_slug: "gift-sets"
+        });
     }
 
     function closeModal() {

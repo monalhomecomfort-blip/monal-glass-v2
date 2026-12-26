@@ -1036,11 +1036,75 @@
         )}px`;
     }
 
+    let searchAnalyticsTimer = null;
+    let pendingSearchAnalytics = null;
+    let lastTrackedSearch = "";
+
+    function cancelSearchAnalytics() {
+        window.clearTimeout(searchAnalyticsTimer);
+        searchAnalyticsTimer = null;
+        pendingSearchAnalytics = null;
+    }
+
+    function sendSearchAnalytics() {
+        const data = pendingSearchAnalytics;
+        cancelSearchAnalytics();
+
+        if (!data || data.term === lastTrackedSearch) return;
+
+        try {
+            if (
+                location.origin !== "https://monal.com.ua" ||
+                typeof window.gtag !== "function" ||
+                localStorage.getItem("monal_cookie_consent") !== "accepted"
+            ) {
+                return;
+            }
+
+            window.gtag("event", "view_search_results", {
+                send_to: "G-87PVMWLBDF",
+                search_term: data.term,
+                results_count: data.count
+            });
+
+            lastTrackedSearch = data.term;
+        } catch (error) {
+            console.warn("Monal search analytics:", error);
+        }
+    }
+
+    function queueSearchAnalytics(query, count) {
+        cancelSearchAnalytics();
+
+        const raw = input.value.trim();
+
+        if (
+            query.length < 2 ||
+            raw.length > 100 ||
+            !/^[\p{L}\p{M}0-9\s'’ʼ&–—-]+$/u.test(raw) ||
+            (raw.match(/\d/g) || []).length > 5
+        ) {
+            return;
+        }
+
+        pendingSearchAnalytics = {
+            term: query,
+            count: count
+        };
+
+        searchAnalyticsTimer = window.setTimeout(
+            sendSearchAnalytics,
+            1500
+        );
+    }
+
     function clearResults() {
         results.innerHTML = "";
     }
 
     function closeSearch() {
+        cancelSearchAnalytics();
+        lastTrackedSearch = "";
         panel.hidden = true;
 
         clearResults();
@@ -1052,6 +1116,8 @@
     }
 
     function openProduct(productId) {
+        sendSearchAnalytics();
+
         if (
             document.body.classList.contains(
                 "catalog-page"
@@ -1194,6 +1260,7 @@
         );
 
         clearResults();
+        cancelSearchAnalytics();
 
         if (query.length < 2) {
             status.textContent =
@@ -1257,6 +1324,8 @@
                     getScore(second)
                 );
             });
+
+        queueSearchAnalytics(query, matches.length);
 
         if (!matches.length) {
             status.textContent =

@@ -27,7 +27,6 @@ CATEGORIES = {
 
 SPECIAL = {
     "discovery": "discovery-set-card",
-    "gift-sets": "ten-mini-card",
     "certificates": "certificate-card"
 }
 
@@ -85,6 +84,10 @@ def card(p):
     notes = " | ".join(
         note[1] for note in p["notes"] if note[1]
     )
+
+    if card_id == "ten-mini-card":
+        type_label = "ПОДАРУНКОВИЙ НАБІР 10 МІНІАТЮР"
+        notes = "повна колекція ароматів у форматі мініатюр"
 
     return f'''<a class="catalog-card{stock_class}"
                  id="{escape(card_id)}"
@@ -416,6 +419,15 @@ linked_count = 0
 
 for p in products:
     if p["source"] != "static":
+        continue
+
+    if p["catalog_card_id"] == "ten-mini-card":
+        catalog_page = replace_one(
+            catalog_page,
+            original_card("ten-mini-card"),
+            card(p)
+        )
+        linked_count += 1
         continue
 
     if p["category_slug"] not in ("parfums", "aromadiffusers", "refills"):
